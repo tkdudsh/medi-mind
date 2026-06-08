@@ -241,3 +241,16 @@ POST /predict/
 - 웹/모바일 클라이언트 간 **공통 업로드 파이프라인** 설계
 - 업로드 단계에서 음성 포맷 자동 정규화(audio normalization) 모듈 분리
 - API 명세(OpenAPI)를 통한 클라이언트–서버 인터페이스 명확화
+
+## 📱 시연 스크린샷
+
+<p align="center">
+  <img src="imgs/image1.png" width="220" alt="기억한 데이 사용자 정보 입력 화면" />
+  <img src="imgs/image2.png" width="220" alt="연습 문제 화면" />
+  <img src="imgs/image3.png" width="220" alt="문장 따라 읽기 화면" />
+</p>
+
+<p align="center">
+  <img src="imgs/image4.png" width="220" alt="이미지 판단하기 화면" />
+  <img src="imgs/image.png" width="220" alt="검사 결과 요약 화면" />
+</p>

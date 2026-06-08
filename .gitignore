@@ -1,0 +1,2 @@
+backend/model/model.safetensors
+backend/model/*.safetensors

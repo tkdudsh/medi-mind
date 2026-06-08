@@ -37,6 +37,24 @@ FastAPI 서버에서 음성 파일 업로드 → 전처리(포맷 변환) → Wa
 
 ---
 
+## 🧩 프론트엔드 담당 역할
+
+- `frontend` 전체 기능 개발 및 UI/UX 구현
+- 모바일/웹 클라이언트에서 음성 녹음·업로드·결과 확인 흐름 설계
+- `Router.js` 기반 화면 전환, `AppMainPage.js` 및 `ResultPage.js` 화면 구성
+- `Upload.js`를 통한 음성 파일 업로드와 백엔드 `predict`/`upload` API 연동
+- `recordingsStore.js`, `resultStore.js`, `userStore.js`를 활용한 상태 관리
+- 서버 응답 처리 및 오류 피드백 제공으로 엔드투엔드 사용자 경험 완성
+
+### 🔗 프론트엔드-백엔드 연동 요약
+
+- 클라이언트에서 multipart/form-data로 음성 파일 전송
+- 백엔드 예측 API 호출 및 JSON 결과 수신
+- 서버 응답을 화면에 표시하여 사용자에게 결과 제공
+- 백엔드 모델 서버와 안정적인 통신 흐름을 구현
+
+---
+
 ## 📁 백엔드 디렉터리 구조
 
 ```
@@ -55,7 +73,30 @@ backend/
 
 ---
 
-## 🔄 핵심 로직 플로우 (Backend Logic Diagram)
+## � 프론트엔드 디렉터리 구조
+
+```
+frontend/
+ ├── App.js                 # Expo/React Native 앱 진입점
+ ├── app.json               # Expo 앱 설정
+ ├── index.js               # 앱 런처
+ ├── assets/                # 이미지 및 정적 리소스
+ ├── pages/                 # 주요 화면 컴포넌트
+ │   ├── AppMainPage.js     # 메인 대시보드 화면
+ │   ├── ResultPage.js      # 예측 결과 화면
+ │   ├── Router.js          # 화면 이동 및 내비게이션 관리
+ │   ├── TutorialPage.js    # 설명/튜토리얼 화면
+ │   └── Upload.js          # 음성 업로드 및 녹음 화면
+ ├── pages/assets/          # 페이지별 추가 자원
+ └── pages/store/           # 상태 관리 스토어
+     ├── recordingsStore.js # 녹음 데이터 관리
+     ├── resultStore.js     # 예측 결과 관리
+     └── userStore.js       # 사용자 정보 관리
+```
+
+---
+
+## �🔄 핵심 로직 플로우 (Backend Logic Diagram)
 
 ```
 [Client]
@@ -85,33 +126,29 @@ POST /predict/
 ## 🎧 음성 처리 파이프라인
 
 1. **음성 업로드**
-
-   * multipart/form-data 형식
-   * 사용자 정보(name, age, gender)와 함께 전송
+   - multipart/form-data 형식
+   - 사용자 정보(name, age, gender)와 함께 전송
 
 2. **파일 관리**
-
-   * 사용자별 임시 디렉터리 생성
-   * 요청 종료 시 자동 정리
+   - 사용자별 임시 디렉터리 생성
+   - 요청 종료 시 자동 정리
 
 3. **포맷 변환**
-
-   * 3GP → WAV
-   * PCM 16bit / 16kHz / Mono
+   - 3GP → WAV
+   - PCM 16bit / 16kHz / Mono
 
 4. **AI 추론**
-
-   * Wav2Vec2ForSequenceClassification
-   * softmax 확률 기반 결과 반환
+   - Wav2Vec2ForSequenceClassification
+   - softmax 확률 기반 결과 반환
 
 ---
 
 ## 🤖 AI 모델 추론 구조
 
-* Framework: **PyTorch + HuggingFace Transformers**
-* Model: **Wav2Vec2ForSequenceClassification**
-* 입력: 16kHz mono waveform
-* 출력:
+- Framework: **PyTorch + HuggingFace Transformers**
+- Model: **Wav2Vec2ForSequenceClassification**
+- 입력: 16kHz mono waveform
+- 출력:
 
 ```json
 {
@@ -128,10 +165,10 @@ POST /predict/
 
 **Request**
 
-* file: 음성 파일 (3gp)
-* user_name: string
-* user_age: number
-* user_gender: string
+- file: 음성 파일 (3gp)
+- user_name: string
+- user_age: number
+- user_gender: string
 
 **Response**
 
@@ -165,42 +202,42 @@ POST /predict/
 
 ### 🔐 HTTP 환경에서의 음성 업로드 문제
 
-* 초기 웹 환경에서 **HTTP 보안 정책**으로 인해 음성 파일 업로드가 제한되는 이슈 발생
-* 브라우저(Web) 기반 업로드 시 마이크/파일 접근 및 파일 전송이 차단됨
+- 초기 웹 환경에서 **HTTP 보안 정책**으로 인해 음성 파일 업로드가 제한되는 이슈 발생
+- 브라우저(Web) 기반 업로드 시 마이크/파일 접근 및 파일 전송이 차단됨
 
 #### ✔️ 해결 방법
 
-* **Expo 기반 모바일 환경**으로 클라이언트 구현
-* 모바일 환경에서는 음성 녹음 및 파일 전송이 안정적으로 동작
-* FastAPI 백엔드와 multipart/form-data 방식으로 연동
+- **Expo 기반 모바일 환경**으로 클라이언트 구현
+- 모바일 환경에서는 음성 녹음 및 파일 전송이 안정적으로 동작
+- FastAPI 백엔드와 multipart/form-data 방식으로 연동
 
 #### 🔄 향후 개선 방향
 
-* HTTPS 기반 웹 서비스로 전환
-* 웹/모바일 클라이언트 **동기화된 업로드 파이프라인** 구축
+- HTTPS 기반 웹 서비스로 전환
+- 웹/모바일 클라이언트 **동기화된 업로드 파이프라인** 구축
 
 ---
 
 ### ⚠️ 모바일(Android) 환경에서의 음성 파일 확장자 불일치 문제
 
-* Expo(Android) 환경에서 녹음된 음성 파일이 예상한 확장자(`.wav`, `.mp3`)가 아닌 **`.3gp` 또는 확장자 없는 파일**로 업로드되는 현상 발생
-* 초기 백엔드 로직에서 확장자 기반 파일 처리 로직으로 인해 업로드 이후 전처리가 정상적으로 수행되지 않음
+- Expo(Android) 환경에서 녹음된 음성 파일이 예상한 확장자(`.wav`, `.mp3`)가 아닌 **`.3gp` 또는 확장자 없는 파일**로 업로드되는 현상 발생
+- 초기 백엔드 로직에서 확장자 기반 파일 처리 로직으로 인해 업로드 이후 전처리가 정상적으로 수행되지 않음
 
 #### 원인 분석
 
-* Android 플랫폼에서 기본 음성 녹음 포맷이 `.3gp`로 저장됨
-* 파일 확장자와 실제 코덱 정보가 클라이언트 환경에 따라 상이
+- Android 플랫폼에서 기본 음성 녹음 포맷이 `.3gp`로 저장됨
+- 파일 확장자와 실제 코덱 정보가 클라이언트 환경에 따라 상이
 
 #### 해결 방법
 
-* 업로드 시 **확장자에 의존하지 않고 ffmpeg 기반 포맷 변환을 기준으로 처리**
-* `.3gp` 포맷을 표준 입력으로 허용하도록 백엔드 로직 수정
+- 업로드 시 **확장자에 의존하지 않고 ffmpeg 기반 포맷 변환을 기준으로 처리**
+- `.3gp` 포맷을 표준 입력으로 허용하도록 백엔드 로직 수정
 
 ---
 
 ## 🚀 향후 개선 방향
 
-* **HTTPS 기반 웹 서비스 전환**를 통해 브라우저 환경에서도 음성 업로드가 가능하도록 개선
-* 웹/모바일 클라이언트 간 **공통 업로드 파이프라인** 설계
-* 업로드 단계에서 음성 포맷 자동 정규화(audio normalization) 모듈 분리
-* API 명세(OpenAPI)를 통한 클라이언트–서버 인터페이스 명확화
+- **HTTPS 기반 웹 서비스 전환**를 통해 브라우저 환경에서도 음성 업로드가 가능하도록 개선
+- 웹/모바일 클라이언트 간 **공통 업로드 파이프라인** 설계
+- 업로드 단계에서 음성 포맷 자동 정규화(audio normalization) 모듈 분리
+- API 명세(OpenAPI)를 통한 클라이언트–서버 인터페이스 명확화

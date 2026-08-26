@@ -13,26 +13,73 @@ FastAPI 서버에서 음성 파일 업로드 → 전처리(포맷 변환) → Wa
 
 ## 🏗️ 전체 아키텍처
 
+```mermaid
+flowchart LR
+   subgraph Client[Expo React Native 앱]
+      Navigation[Router\n화면 전환]
+      Tests[Repeat / Image / Fluency / Story\n검사 화면]
+      RecordingStore[(recordingsStore\n녹음 URI)]
+      UserStore[(userStore\n사용자 정보)]
+      Upload[Upload.js\n업로드 및 결과 집계]
+      ResultStore[(resultStore\n검사 결과)]
+      Result[ResultPage\n결과 표시]
+
+      Navigation --> Tests
+      Tests -->|녹음 저장| RecordingStore
+      Tests -->|검사 완료| Upload
+      RecordingStore --> Upload
+      UserStore --> Upload
+      Upload -->|집계 결과 저장| ResultStore
+      ResultStore --> Result
+      Navigation --> Result
+   end
+
+   subgraph Server[FastAPI 백엔드]
+      Main[main.py\n앱 및 라우터 등록]
+      Predict[routes/predict.py\nPOST /predict/]
+      UploadRoute[routes/upload.py\n/start-session, /upload]
+      Session[services/session_manager.py\n세션 / 파일 관리]
+      Convert[AudioSegment\n3GP -> WAV\n16kHz / mono / PCM16]
+      Inference[model/inference.py\nWav2Vec2 추론]
+      Model[(model/\n가중치 및 전처리 설정)]
+
+      Main --> Predict
+      Main --> UploadRoute
+      UploadRoute --> Session
+      Predict --> Convert
+      Convert --> Inference
+      Model --> Inference
+   end
+
+   Upload -->|multipart/form-data\nfile + name/age/gender/meta| Predict
+   Predict -->|JSON: class + probabilities| Upload
+
+   classDef client fill:#e7f4f1,stroke:#177e89,color:#12343b
+   classDef server fill:#fff1dc,stroke:#d17a22,color:#4a2b0f
+   classDef store fill:#f0eafa,stroke:#7557a8,color:#2d1e4f
+   class Navigation,Tests,Upload,Result,Main,Predict,Session,Convert,Inference client
+   class RecordingStore,UserStore,ResultStore,Model store
+   class Server server
 ```
-[ Client (Mobile / Web) ]
-          |
-          |  multipart/form-data
-          v
-[ FastAPI Backend ]
-          |
-   ┌───────────────┐
-   │ Upload / API  │  ← FastAPI Router
-   └───────────────┘
-          |
-   ┌───────────────┐
-   │ Audio Handler │  ← 파일 저장 / 포맷 변환
-   └───────────────┘
-          |
-   ┌───────────────┐
-   │ AI Inference  │  ← Wav2Vec2
-   └───────────────┘
-          |
-       JSON Response
+
+### 음성 분석 요청 흐름
+
+```mermaid
+sequenceDiagram
+   participant App as Expo 앱
+   participant API as FastAPI /predict/
+   participant Files as 임시 파일 처리
+   participant AI as Wav2Vec2 모델
+
+   App->>API: 음성 파일 + 사용자 정보 업로드
+   API->>Files: 사용자 폴더 생성 및 원본 저장
+   Files->>Files: 3GP를 WAV로 변환
+   Files->>AI: 16kHz mono waveform
+   AI-->>API: class, probabilities
+   API-->>App: JSON result
+   API->>Files: 요청 후 임시 폴더 삭제
+   App->>App: 여러 녹음 결과 평균 및 등급 계산
+   App->>App: ResultPage로 이동
 ```
 
 ---
